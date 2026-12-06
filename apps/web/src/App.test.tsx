@@ -8,7 +8,8 @@ describe("LeasePilot lease operations screen", () => {
     expect(html).toContain("COMMERCIAL LEASE OPERATIONS");
     expect(html).toContain("Critical dates");
     expect(html).toContain("Lease operations and portfolio administration");
-    expect(html).toContain("Planned portfolio intelligence");
+    expect(html).toContain("Portfolio intelligence");
+    expect(html).toContain("Milestone delivered");
     expect(html).not.toContain("Coming in milestone 3");
   });
 });
