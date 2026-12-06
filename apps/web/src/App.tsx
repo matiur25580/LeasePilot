@@ -75,7 +75,7 @@ export function App() {
     </section>
     {profile ? <section className="panel workspace">
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
-      <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
+      {selectedOrg && token ? <LeaseOperations token={token} organizationId={selectedOrg.id} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <><div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
       <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><span className="arrow">↗</span></article>)}</div>
       <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p>
     </section> : <section className="panel auth-panel">
