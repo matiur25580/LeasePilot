@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LeaseOperations } from "./LeaseOperations.js";
+import { PortfolioIntelligence } from "./PortfolioIntelligence.js";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 type Org = { id: string; name: string; role: string };
@@ -75,7 +76,7 @@ export function App() {
     </section>
     {profile ? <section className="panel workspace">
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
-      {selectedOrg && token ? <LeaseOperations token={token} organizationId={selectedOrg.id} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <><div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
+      {selectedOrg && token ? <><LeaseOperations token={token} organizationId={selectedOrg.id} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /><PortfolioIntelligence token={token} organizationId={selectedOrg.id} role={selectedOrg.role} /></> : <><div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
       <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button className="secondary" onClick={() => setSelectedOrg(org)}>Open portfolio</button></article>)}</div>
       <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p></>}
     </section> : <section className="panel auth-panel">
@@ -94,8 +95,8 @@ export function App() {
         <p className="fine-print">By continuing, use only authorized business information. Multi-factor authentication and account recovery are not yet available.</p>
       </div>
     </section>}
-    <section className="roadmap"><div className="section-head"><div><p className="eyebrow">PRODUCT ROADMAP</p><h2>Built around the lease lifecycle</h2></div><span className="count">03 MODULES</span></div>
-      <div className="modules">{[{label:"Critical dates",detail:"Renewals, expirations and notice windows"},{label:"Lease register",detail:"Agreements, counterparties and locations"},{label:"Rent schedule",detail:"Recurring charges and payment milestones"}].map((item,index)=><article className="module" key={item.label}><span className="number">0{index+1}</span><div><h3>{item.label}</h3><p>{item.detail}</p><small>Planned portfolio intelligence</small></div><span className="arrow">↗</span></article>)}</div>
+    <section className="roadmap"><div className="section-head"><div><p className="eyebrow">PRODUCT ROADMAP</p><h2>Built around the lease lifecycle</h2></div><span className="count">04 MODULES</span></div>
+      <div className="modules">{[{label:"Critical dates",detail:"Renewals, expirations and notice windows"},{label:"Lease register",detail:"Agreements, counterparties and locations"},{label:"Rent schedule",detail:"Recurring charges and payment milestones"},{label:"Portfolio intelligence",detail:"Operational dashboard, reminders and overdue signals"}].map((item,index)=><article className="module" key={item.label}><span className="number">0{index+1}</span><div><h3>{item.label}</h3><p>{item.detail}</p><small>Milestone delivered</small></div><span className="arrow">↗</span></article>)}</div>
     </section>
     <footer><span>LEASEPILOT / LEASE OPERATIONS</span><span>Designed for accountable lease administration</span></footer>
   </main>;

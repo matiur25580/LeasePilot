@@ -7,6 +7,7 @@ import { authRouter } from "./routes/auth.js";
 import propertyRouter from "./routes/properties.js";
 import counterpartyRouter from "./routes/counterparties.js";
 import leaseRouter from "./routes/leases.js";
+import portfolioRouter from "./routes/portfolio.js";
 import { ZodError } from "zod";
 
 export const app = express();
@@ -23,6 +24,7 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", propertyRouter);
 app.use("/api/v1", counterpartyRouter);
 app.use("/api/v1", leaseRouter);
+app.use("/api/v1", portfolioRouter);
 app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "The requested resource was not found." } });
 });

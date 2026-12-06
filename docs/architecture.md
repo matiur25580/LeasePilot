@@ -27,7 +27,7 @@
 
 ## Current limitations
 
-No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, lease CRUD, rent calculations, reminders, document storage, reporting or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, payment processing, document storage, external notifications or production deployment configuration.
 
 
 ## Milestone 3 — lease operations
@@ -37,3 +37,11 @@ No MFA/SSO, email verification, password reset, rate limiting, account lockout, 
 - Rent schedules, critical dates, obligations and evidence metadata are embedded lease subdocuments with bounded field validation.
 - Evidence is metadata plus an opaque controlled-storage reference only. This API does not accept arbitrary local paths or upload/serve file bytes.
 - Lease changes are recorded in organization-scoped append-oriented audit events. No payment processing, rent accounting, legal interpretation or document storage provider is implemented.
+
+
+## Milestone 4 — portfolio intelligence
+
+- Dashboard aggregation is scoped by the authenticated organization membership and reports lease lifecycle counts, upcoming expirations, critical dates and overdue obligations.
+- Operational reminders are persisted with due date, priority and open/completed/dismissed state; writes are role-gated and audited.
+- Optional reminder-to-lease relationships are validated against the same organization.
+- No email/SMS/push delivery, scheduler, rent accounting, payment processing or legal interpretation is implemented.
