@@ -20,6 +20,10 @@ portfolioRouter.get("/organizations/:organizationId/portfolio/summary", requireO
         { $match: { organizationId } },
         { $facet: {
           statusCounts: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+          expiringCount: [
+            { $match: { status: "active", endDate: { $gte: now, $lte: thirtyDays } } },
+            { $count: "count" }
+          ],
           expiringSoon: [
             { $match: { status: "active", endDate: { $gte: now, $lte: thirtyDays } } },
             { $sort: { endDate: 1 } }, { $limit: 10 },
@@ -30,6 +34,11 @@ portfolioRouter.get("/organizations/:organizationId/portfolio/summary", requireO
             { $match: { "criticalDates.date": { $gte: now, $lte: ninetyDays } } },
             { $sort: { "criticalDates.date": 1 } }, { $limit: 20 },
             { $project: { leaseReference: 1, title: 1, date: "$criticalDates.date", kind: "$criticalDates.kind", description: "$criticalDates.description" } }
+          ],
+          overdueObligationCount: [
+            { $unwind: "$obligations" },
+            { $match: { "obligations.dueDate": { $lt: now }, "obligations.status": { $in: ["open", "in_progress"] } } },
+            { $count: "count" }
           ],
           overdueObligations: [
             { $unwind: "$obligations" },
@@ -42,11 +51,11 @@ portfolioRouter.get("/organizations/:organizationId/portfolio/summary", requireO
       Reminder.countDocuments({ organizationId, status: "open" }),
       Reminder.countDocuments({ organizationId, status: "open", dueAt: { $lt: now } })
     ]);
-    const result = facets[0] ?? { statusCounts: [], expiringSoon: [], upcomingCriticalDates: [], overdueObligations: [] };
+    const result = facets[0] ?? { statusCounts: [], expiringCount: [], expiringSoon: [], upcomingCriticalDates: [], overdueObligationCount: [], overdueObligations: [] };
     const counts = Object.fromEntries(result.statusCounts.map((item: { _id: string; count: number }) => [item._id, item.count]));
     res.json({
       generatedAt: now.toISOString(),
-      totals: { leases: Object.values(counts).reduce((sum: number, value: any) => sum + value, 0), active: counts.active ?? 0, draft: counts.draft ?? 0, expiringIn30Days: result.expiringSoon.length, openReminders, overdueReminders: overdueReminderCount, overdueObligations: result.overdueObligations.length },
+      totals: { leases: Object.values(counts).reduce((sum: number, value: any) => sum + value, 0), active: counts.active ?? 0, draft: counts.draft ?? 0, expiringIn30Days: result.expiringCount[0]?.count ?? 0, openReminders, overdueReminders: overdueReminderCount, overdueObligations: result.overdueObligationCount[0]?.count ?? 0 },
       statusCounts: counts,
       expiringSoon: result.expiringSoon,
       upcomingCriticalDates: result.upcomingCriticalDates,
