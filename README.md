@@ -6,10 +6,10 @@ Commercial lease administration for property owners and occupiers.
 
 1. **Enterprise foundation** — typed React/Vite and Express workspaces, validated configuration, API health, security defaults and CI.
 2. **Identity and organization tenancy** — account registration/login, scrypt password hashing, short-lived access JWTs, rotating HttpOnly refresh sessions, organization provisioning, membership and role checks.
-3. **Lease operations** — planned: property and tenant registers, lease lifecycle, critical dates, rent schedules, obligations and evidence metadata.
+3. **Lease operations** — organization-scoped property and counterparty registers, lease lifecycle, rent schedules, critical dates, obligations and evidence metadata references.
 4. **Portfolio intelligence** — planned: reminders, reporting and operational dashboards.
 
-Capabilities are considered implemented only when represented in code and verified by tests or CI. See [identity and tenancy design](docs/identity-and-tenancy.md).
+Capabilities are considered implemented only when represented in code and verified by tests or CI. Lease evidence is metadata and a controlled storage reference only; file upload/serving is not included. See [identity and tenancy design](docs/identity-and-tenancy.md).
 
 ## Local development
 

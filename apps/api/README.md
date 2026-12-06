@@ -20,3 +20,13 @@ Send access tokens in `Authorization: Bearer <token>`. Refresh tokens are HttpOn
 `owner`, `admin`, `lease_manager`, `analyst`, `viewer`. The initial milestone exposes member listing to active members and role assignment to owners/admins. Only owners can grant admin. Owner role cannot be changed through this endpoint.
 
 Use a unique `JWT_SECRET` (at least 32 characters) in production. Passwords are scrypt-hashed with random salts. This is an initial identity baseline, not a completed security review; MFA, email verification, password reset, rate limiting, invitation delivery, and external SSO are not included.
+
+
+## Lease operations — Milestone 3
+
+- `GET/POST /api/v1/organizations/:organizationId/properties` — property register.
+- `GET/POST /api/v1/organizations/:organizationId/counterparties` — tenant/landlord/other counterparty register.
+- `GET/POST /api/v1/organizations/:organizationId/leases` — lease register and creation.
+- `PATCH /api/v1/organizations/:organizationId/leases/:leaseId` — update lease lifecycle, terms, rent schedule, critical dates, obligations or evidence metadata.
+
+All endpoints require a bearer token and active organization membership. Writes require owner/admin/lease_manager. Evidence entries are metadata and opaque storage references only; no upload or file-serving route exists.

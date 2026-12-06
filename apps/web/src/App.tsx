@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LeaseOperations } from "./LeaseOperations.js";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1";
 type Org = { id: string; name: string; role: string };
@@ -14,6 +15,7 @@ export function App() {
   const [token, setToken] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [organizations, setOrganizations] = useState<Org[]>([]);
+  const [selectedOrg, setSelectedOrg] = useState<Org | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -54,7 +56,7 @@ export function App() {
     finally { setBusy(false); }
   }
   async function logout() {
-    try { await request("/auth/logout", { method: "POST" }, ""); } finally { setToken(""); setProfile(null); setOrganizations([]); }
+    try { await request("/auth/logout", { method: "POST" }, ""); } finally { setToken(""); setProfile(null); setOrganizations([]); setSelectedOrg(null); }
   }
   async function createOrganization() {
     const value = window.prompt("New organization name");
@@ -69,13 +71,13 @@ export function App() {
       <p className="eyebrow">COMMERCIAL LEASE OPERATIONS</p>
       <h1>Clarity across every<br /><em>lease commitment.</em></h1>
       <p className="intro">A focused workspace for property owners and occupiers to bring agreements, obligations and important dates into one operational view.</p>
-      <div className="hero-meta"><span className="pulse" /> Organization-aware identity foundation <span className="dot">·</span> Lease workflows follow in milestone 3</div>
+      <div className="hero-meta"><span className="pulse" /> Lease operations and portfolio administration <span className="dot">·</span> Property, counterparty and lease registers</div>
     </section>
     {profile ? <section className="panel workspace">
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
-      <div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
-      <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><span className="arrow">↗</span></article>)}</div>
-      <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p>
+      {selectedOrg && token ? <LeaseOperations token={token} organizationId={selectedOrg.id} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <><div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
+      <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button className="secondary" onClick={() => setSelectedOrg(org)}>Open portfolio</button></article>)}</div>
+      <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p></>}
     </section> : <section className="panel auth-panel">
       <div className="auth-copy"><p className="eyebrow">IDENTITY & TENANCY</p><h2>{mode === "register" ? "Create your workspace" : "Welcome back"}</h2><p className="muted">One account for your lease portfolio teams, with organization membership enforced server-side.</p>
       <div className="security-points"><span>✓ Passwords securely hashed</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>
@@ -93,8 +95,8 @@ export function App() {
       </div>
     </section>}
     <section className="roadmap"><div className="section-head"><div><p className="eyebrow">PRODUCT ROADMAP</p><h2>Built around the lease lifecycle</h2></div><span className="count">03 MODULES</span></div>
-      <div className="modules">{[{label:"Critical dates",detail:"Renewals, expirations and notice windows"},{label:"Lease register",detail:"Agreements, counterparties and locations"},{label:"Rent schedule",detail:"Recurring charges and payment milestones"}].map((item,index)=><article className="module" key={item.label}><span className="number">0{index+1}</span><div><h3>{item.label}</h3><p>{item.detail}</p><small>Coming in milestone 3</small></div><span className="arrow">↗</span></article>)}</div>
+      <div className="modules">{[{label:"Critical dates",detail:"Renewals, expirations and notice windows"},{label:"Lease register",detail:"Agreements, counterparties and locations"},{label:"Rent schedule",detail:"Recurring charges and payment milestones"}].map((item,index)=><article className="module" key={item.label}><span className="number">0{index+1}</span><div><h3>{item.label}</h3><p>{item.detail}</p><small>Planned portfolio intelligence</small></div><span className="arrow">↗</span></article>)}</div>
     </section>
-    <footer><span>LEASEPILOT / IDENTITY & ORGANIZATION TENANCY</span><span>Designed for accountable lease administration</span></footer>
+    <footer><span>LEASEPILOT / LEASE OPERATIONS</span><span>Designed for accountable lease administration</span></footer>
   </main>;
 }
