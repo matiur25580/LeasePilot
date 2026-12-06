@@ -2,25 +2,29 @@
 
 ## Workspace boundaries
 
-- `apps/web`: React + TypeScript user interface, built with Vite.
+- `apps/web`: React + TypeScript UI, built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB is the intended persistence layer; Mongoose is included at the API boundary but no domain collections are claimed in this milestone.
+- MongoDB/Mongoose persists identity, organizations, memberships and sessions.
 
 ## API conventions
 
 - Version routes under `/api/v1`.
 - Return structured JSON errors with stable machine-readable codes.
 - Validate environment variables at process startup.
-- Apply Helmet, a bounded JSON body parser, and an explicit web-origin CORS policy.
-- Health checks must not depend on MongoDB being available.
+- Apply Helmet, bounded JSON parsing and explicit credentialed CORS.
+- Health checks do not depend on MongoDB availability.
 
-## Security and data handling
+## Security and tenancy
 
 - Never trust organization or tenant identifiers supplied by a browser as authorization.
-- Do not commit secrets or real lease/tenant data.
-- Future lease documents should store evidence metadata and controlled storage references, not expose arbitrary filesystem paths.
-- Tenant isolation, identity, auditability and retention rules must be implemented before production use.
+- Passwords use scrypt with random per-account salts.
+- Access JWTs are short-lived and signed with HMAC-SHA256; protected requests also check persisted session and active account state.
+- Refresh tokens are opaque random values, stored as SHA-256 digests and rotated atomically.
+- Refresh cookies are HttpOnly, SameSite=Strict and Secure in production.
+- Membership is resolved server-side for every organization-scoped request.
+- Do not commit secrets or real lease/tenant data. Use synthetic data.
+- Future lease documents should store evidence metadata and controlled storage references, not arbitrary filesystem paths.
 
 ## Current limitations
 
-This foundation does not yet provide authentication, organization tenancy, lease CRUD, rent calculations, reminders, document storage, reporting, monitoring, or production deployment configuration.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, lease CRUD, rent calculations, reminders, document storage, reporting or production deployment configuration.
