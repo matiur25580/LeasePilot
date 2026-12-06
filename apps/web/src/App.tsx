@@ -77,7 +77,7 @@ export function App() {
       <div className="section-head"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div>
       {selectedOrg && token ? <LeaseOperations token={token} organizationId={selectedOrg.id} role={selectedOrg.role} onBack={() => setSelectedOrg(null)} /> : <><div className="section-head org-head"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div>
       <div className="org-grid">{organizations.map((org) => <article className="org-card" key={org.id}><span className="org-icon">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_", " ")}</p></div><button className="secondary" onClick={() => setSelectedOrg(org)}>Open portfolio</button></article>)}</div>
-      <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p>
+      <p className="note">Membership and roles are resolved by the API. Selecting an organization never grants access by itself.</p></>}
     </section> : <section className="panel auth-panel">
       <div className="auth-copy"><p className="eyebrow">IDENTITY & TENANCY</p><h2>{mode === "register" ? "Create your workspace" : "Welcome back"}</h2><p className="muted">One account for your lease portfolio teams, with organization membership enforced server-side.</p>
       <div className="security-points"><span>✓ Passwords securely hashed</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>
