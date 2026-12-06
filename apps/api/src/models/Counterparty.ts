@@ -1,0 +1,4 @@
+import mongoose,{Schema}from"mongoose";
+const schema=new Schema({organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true},name:{type:String,required:true,trim:true,minlength:2,maxlength:160},counterpartyType:{type:String,enum:["individual","company","government","nonprofit","other"],required:true},businessEmail:{type:String,trim:true,lowercase:true,maxlength:254},phone:{type:String,trim:true,maxlength:32},status:{type:String,enum:["active","inactive"],default:"active"},notes:{type:String,trim:true,maxlength:1000},createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true},updatedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}},{timestamps:true});
+schema.index({organizationId:1,status:1,name:1});schema.index({organizationId:1,businessEmail:1});
+export const Counterparty=mongoose.models.Counterparty||mongoose.model("Counterparty",schema);
