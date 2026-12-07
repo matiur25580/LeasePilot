@@ -13,7 +13,7 @@ describe("Bearer authorization header parsing", () => {
   it.each([undefined, "", "Basic opaque-token", "Bearer", "Bearer token extra", "Bearer   "])(
     "rejects malformed authorization header: %s",
     header => {
-      expect(extractBearerToken(header)).toBeUndefined();
+      expect(extractBearerToken(header)).toBeNull();
     }
   );
 });
