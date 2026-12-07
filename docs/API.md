@@ -52,7 +52,7 @@ Types: individual, company, government, nonprofit, other. Counterparty status is
 |---|---|---|---|
 | GET | `/organizations/:organizationId/leases?page=1&limit=25&status=` | Active member | Tenant-scoped, end-date sorted page; limit capped at 100; status draft/active/expired/terminated |
 | POST | `/organizations/:organizationId/leases` | Owner/admin/lease_manager | Creates lease; required: `leaseReference,title,propertyId,counterpartyId,startDate,endDate,currency,baseRent,rentFrequency`; optional rentSchedule, criticalDates, obligations, evidence |
-| PATCH | `/organizations/:organizationId/leases/:leaseId` | Owner/admin/lease_manager | Partial title/status/term/base-rent/schedule/critical-date/obligation/evidence update; rejects invalid ID and start date after end date |
+| PATCH | `/organizations/:organizationId/leases/:leaseId` | Owner/admin/lease_manager | Partial title/status/term/base-rent/schedule/critical-date/obligation/evidence update; rejects invalid ID and start date after end date. Writes use an atomic tenant-scoped `updatedAt` compare-and-set; stale concurrent writes return 409 `LEASE_CHANGED_CONCURRENTLY`. |
 
 Lease references are uppercase alphanumeric/hyphen values unique within the organization. Property and counterparty references must resolve to active records in the same tenant. Currency is a three-letter code. Rent schedule is capped at 120 entries; critical dates, obligations and evidence arrays are each capped at 100 entries. Lease status: draft, active, expired, terminated. Obligation status: open, in_progress, fulfilled, waived. Critical-date kinds include commencement, expiry, renewal_option, break_option, rent_review, notice_deadline, inspection and other.
 
@@ -65,7 +65,7 @@ Evidence is metadata only: name, content type, size (maximum 50 MiB) and opaque 
 | GET | `/organizations/:organizationId/portfolio/summary` | Active member | Returns tenant-scoped lease status totals, leases expiring in 30 days, upcoming critical dates within 90 days, overdue obligations and reminder counts |
 | GET | `/organizations/:organizationId/reminders?page=1&limit=25&status=open` | Active member | Paginated tenant-scoped reminders; limit capped at 100; optional status open/completed/dismissed |
 | POST | `/organizations/:organizationId/reminders` | Owner/admin/lease_manager | Requires `title,dueAt`; optional description, priority low/normal/high and leaseId |
-| PATCH | `/organizations/:organizationId/reminders/:reminderId` | Owner/admin/lease_manager | Partial title/description/dueAt/priority/status update; status open/completed/dismissed |
+| PATCH | `/organizations/:organizationId/reminders/:reminderId` | Owner/admin/lease_manager | Partial title/description/dueAt/priority/status update; status open/completed/dismissed. Writes use an atomic tenant-scoped `updatedAt` compare-and-set; stale concurrent writes return 409 `REMINDER_CHANGED_CONCURRENTLY`. |
 
 Reminder titles are 3–180 characters; descriptions max 1,000. dueAt must be an ISO datetime with timezone offset. Optional leaseId must identify a lease in the same organization. Reminder writes emit tenant-scoped audit events. Reminders are in-app records only; there is no scheduler or email/SMS/push delivery.
 

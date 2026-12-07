@@ -30,3 +30,17 @@ describe("portfolio intelligence access boundaries", () => {
     expect(response.status).toBe(401);
   });
 });
+
+
+import { optimisticTenantUpdateFilter } from "./optimistic-update.js";
+
+describe("reminder optimistic concurrency guard", () => {
+  it("uses the tenant and previously observed update timestamp", () => {
+    const observedUpdatedAt = new Date("2026-12-07T11:00:00.000Z");
+    expect(optimisticTenantUpdateFilter("reminder-1", "tenant-2", observedUpdatedAt)).toEqual({
+      _id: "reminder-1",
+      organizationId: "tenant-2",
+      updatedAt: observedUpdatedAt
+    });
+  });
+});

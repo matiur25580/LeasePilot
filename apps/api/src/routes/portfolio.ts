@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Lease } from "../models/Lease.js";
 import { Reminder } from "../models/Reminder.js";
 import { AuditEvent } from "../models/AuditEvent.js";
+import { optimisticTenantUpdateFilter } from "../optimistic-update.js";
 import { requireAuth, requireOrganizationRole } from "../middleware/auth.js";
 
 export const portfolioRouter = Router();
@@ -118,10 +119,14 @@ portfolioRouter.patch("/organizations/:organizationId/reminders/:reminderId", re
     const data = updateReminder.parse(req.body);
     const reminder = await Reminder.findOne({ _id: req.params.reminderId, organizationId: req.membership!.organizationId });
     if (!reminder) return res.status(404).json({ error: { code: "REMINDER_NOT_FOUND", message: "Reminder not found." } });
-    Object.assign(reminder, data, { updatedBy: req.auth!.userId });
-    await reminder.save();
-    await AuditEvent.create({ organizationId: req.membership!.organizationId, actorUserId: req.auth!.userId, action: "reminder.updated", targetType: "reminder", targetId: String(reminder._id), metadata: { changedFields: Object.keys(data), status: reminder.status } });
-    res.json({ reminder: reminderView(reminder) });
+    const updated = await Reminder.findOneAndUpdate(
+      optimisticTenantUpdateFilter(String(reminder._id), String(req.membership!.organizationId), reminder.updatedAt),
+      { $set: { ...data, updatedBy: req.auth!.userId } },
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(409).json({ error: { code: "REMINDER_CHANGED_CONCURRENTLY", message: "The reminder changed while this update was being processed. Reload it and retry." } });
+    await AuditEvent.create({ organizationId: req.membership!.organizationId, actorUserId: req.auth!.userId, action: "reminder.updated", targetType: "reminder", targetId: String(updated._id), metadata: { changedFields: Object.keys(data), status: updated.status } });
+    res.json({ reminder: reminderView(updated) });
   } catch (error) { next(error); }
 });
 

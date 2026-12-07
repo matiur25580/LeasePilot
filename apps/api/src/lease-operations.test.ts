@@ -7,3 +7,17 @@ describe("lease operations tenant boundaries",()=>{
  it("requires authentication for lease listing",async()=>{const r=await request("/api/v1/organizations/"+org+"/leases");expect(r.status).toBe(401);});
  it("requires authentication before lease creation",async()=>{const r=await request("/api/v1/organizations/"+org+"/leases","POST",{leaseReference:"LEASE-001"});expect(r.status).toBe(401);});
 });
+
+
+import { optimisticTenantUpdateFilter } from "./optimistic-update.js";
+
+describe("tenant-scoped optimistic update filter", () => {
+  it("requires the same tenant and observed document version", () => {
+    const observedUpdatedAt = new Date("2026-12-07T10:00:00.000Z");
+    expect(optimisticTenantUpdateFilter("lease-1", "tenant-1", observedUpdatedAt)).toEqual({
+      _id: "lease-1",
+      organizationId: "tenant-1",
+      updatedAt: observedUpdatedAt
+    });
+  });
+});
