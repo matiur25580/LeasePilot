@@ -13,6 +13,7 @@
 - Validate environment variables at process startup.
 - Apply Helmet, bounded JSON parsing and explicit credentialed CORS.
 - Health checks do not depend on MongoDB availability.
+- See the [API reference](API.md) for implemented routes and contracts.
 
 ## Security and tenancy
 
@@ -29,7 +30,6 @@
 
 No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, key rotation, independent security review, payment processing, document storage, external notifications or production deployment configuration.
 
-
 ## Milestone 3 — lease operations
 
 - Property and counterparty records are partitioned by organization and accessed through the authenticated membership middleware.
@@ -37,7 +37,6 @@ No MFA/SSO, email verification, password reset, rate limiting, account lockout, 
 - Rent schedules, critical dates, obligations and evidence metadata are embedded lease subdocuments with bounded field validation.
 - Evidence is metadata plus an opaque controlled-storage reference only. This API does not accept arbitrary local paths or upload/serve file bytes.
 - Lease changes are recorded in organization-scoped append-oriented audit events. No payment processing, rent accounting, legal interpretation or document storage provider is implemented.
-
 
 ## Milestone 4 — portfolio intelligence
 
