@@ -28,7 +28,21 @@ app.use("/api/v1", portfolioRouter);
 app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "The requested resource was not found." } });
 });
+export function validationErrorBody(error: ZodError) {
+  return {
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Request validation failed.",
+      issues: error.issues.map((issue) => ({ path: issue.path, message: issue.message }))
+    }
+  };
+}
+
 const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, _next) => {
+  if (error instanceof ZodError) {
+    response.status(422).json(validationErrorBody(error));
+    return;
+  }
   const message = env.NODE_ENV === "production" ? "An unexpected error occurred." : error instanceof Error ? error.message : "Unknown error";
   response.status(500).json({ error: { code: "INTERNAL_ERROR", message } });
 };

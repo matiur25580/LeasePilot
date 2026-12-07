@@ -13,6 +13,7 @@ describe("identity security primitives", () => {
     const token = createAccessToken("user-1", "session-1");
     expect(verifyAccessToken(token)).toEqual({ userId: "user-1", sessionId: "session-1" });
     expect(verifyAccessToken(`${token.slice(0, -1)}x`)).toBeNull();
+    expect(verifyAccessToken(`${token}.extra`)).toBeNull();
   });
   it("generates opaque refresh tokens and stores only their digest", () => {
     const token = newRefreshToken();
