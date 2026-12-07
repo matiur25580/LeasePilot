@@ -10,8 +10,14 @@ declare global {
     }
   }
 }
+
+export function extractBearerToken(header?: string): string | null {
+  const match = /^Bearer\s+(\S+)$/i.exec(header?.trim() ?? "");
+  return match?.[1] ?? null;
+}
+
 export async function requireAuth(request: Request, response: Response, next: NextFunction): Promise<void> {
-  const token = request.header("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = extractBearerToken(request.header("authorization"));
   const claims = token ? verifyAccessToken(token) : null;
   if (!claims) { response.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Sign in to continue." } }); return; }
   const [session, user] = await Promise.all([
@@ -22,6 +28,7 @@ export async function requireAuth(request: Request, response: Response, next: Ne
   request.auth = { userId: claims.userId, sessionId: claims.sessionId };
   next();
 }
+
 export function requireOrganizationRole(...roles: string[]) {
   return async (request: Request, response: Response, next: NextFunction): Promise<void> => {
     const organizationId = request.params.organizationId;
