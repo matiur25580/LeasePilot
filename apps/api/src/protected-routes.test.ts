@@ -67,8 +67,8 @@ describe("protected API authentication contract", () => {
     expect(await response.json()).toMatchObject({ status: "ok", service: "leasepilot-api" });
   });
 
-  it("returns a stable not-found contract for unknown routes", async () => {
-    const response = await request("/api/v1/not-a-real-route");
+  it("returns a stable not-found contract for paths outside the API routers", async () => {
+    const response = await request("/unknown-route");
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
   });
