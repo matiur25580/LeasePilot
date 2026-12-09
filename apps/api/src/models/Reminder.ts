@@ -15,5 +15,4 @@ const schema = new Schema({
 schema.index({ organizationId: 1, status: 1, dueAt: 1 });
 schema.index({ organizationId: 1, leaseId: 1, dueAt: 1 });
 
-export const Reminder: mongoose.Model<any> =
-  (mongoose.models.Reminder as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Reminder", schema);
+export const Reminder = ((mongoose.models.Reminder as mongoose.Model<any> | undefined) ?? mongoose.model<any>("Reminder", schema)) as unknown as mongoose.Model<any>;
