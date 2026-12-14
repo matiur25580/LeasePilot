@@ -9,6 +9,43 @@ const create=z.object({leaseReference:z.string().trim().toUpperCase().min(2).max
 const patch=z.object({title:z.string().trim().min(2).max(180).optional(),status:z.enum(["draft","active","expired","terminated"]).optional(),startDate:date.optional(),endDate:date.optional(),baseRent:z.number().min(0).optional(),rentSchedule:schedule,criticalDates:critical,obligations,evidence}).refine(v=>Object.keys(v).length>0);
 const view=(l:any)=>({id:String(l._id),leaseReference:l.leaseReference,title:l.title,propertyId:String(l.propertyId),counterpartyId:String(l.counterpartyId),status:l.status,startDate:l.startDate,endDate:l.endDate,currency:l.currency,baseRent:l.baseRent,rentFrequency:l.rentFrequency,rentSchedule:l.rentSchedule,criticalDates:l.criticalDates,obligations:l.obligations,evidence:l.evidence,createdAt:l.createdAt,updatedAt:l.updatedAt});
 leaseRouter.get("/organizations/:organizationId/leases",requireOrganizationRole(),async(req,res,next)=>{try{const page=Math.max(1,Number(req.query.page)||1),limit=Math.min(100,Math.max(1,Number(req.query.limit)||25));const filter:any={organizationId:req.membership!.organizationId};if(["draft","active","expired","terminated"].includes(String(req.query.status)))filter.status=String(req.query.status);const [items,total]=await Promise.all([Lease.find(filter).sort({endDate:1}).skip((page-1)*limit).limit(limit).lean(),Lease.countDocuments(filter)]);res.json({items:items.map(view),total,page,limit});}catch(e){next(e);}});
-leaseRouter.post("/organizations/:organizationId/leases",requireOrganizationRole("owner","admin","lease_manager"),async(req,res,next)=>{try{const data=create.parse(req.body);const [property,counterparty]=await Promise.all([Property.findOne({_id:data.propertyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id"),Counterparty.findOne({_id:data.counterpartyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id")]);if(!property||!counterparty)return res.status(422).json({error:{code:"INVALID_RELATIONSHIP",message:"Property and counterparty must be active records in this organization"}});const l=await Lease.create({...data,organizationId:req.membership!.organizationId,createdBy:req.auth!.userId,updatedBy:req.auth!.userId});await AuditEvent.create({organizationId:req.membership!.organizationId,actorUserId:req.auth!.userId,action:"lease.created",targetType:"lease",targetId:String(l._id),metadata:{leaseReference:l.leaseReference,status:l.status}});res.status(201).json({lease:view(l)});}catch(e){next(e);}});
-leaseRouter.patch("/organizations/:organizationId/leases/:leaseId",requireOrganizationRole("owner","admin","lease_manager"),async(req,res,next)=>{try{if(!mongoose.isValidObjectId(req.params.leaseId))return res.status(400).json({error:{code:"INVALID_LEASE",message:"Invalid lease identifier"}});const data=patch.parse(req.body);const l=await Lease.findOne({_id:req.params.leaseId,organizationId:req.membership!.organizationId});if(!l)return res.status(404).json({error:{code:"LEASE_NOT_FOUND",message:"Lease not found"}});const start=data.startDate??l.startDate,end=data.endDate??l.endDate;if(start>end)return res.status(422).json({error:{code:"INVALID_TERM",message:"Lease start date must be before end date"}});const updated=await Lease.findOneAndUpdate(optimisticTenantUpdateFilter(String(l._id),String(req.membership!.organizationId),l.updatedAt),{$set:{...data,updatedBy:req.auth!.userId}},{new:true,runValidators:true});if(!updated)return res.status(409).json({error:{code:"LEASE_CHANGED_CONCURRENTLY",message:"The lease changed while this update was being processed. Reload it and retry."}});await AuditEvent.create({organizationId:req.membership!.organizationId,actorUserId:req.auth!.userId,action:"lease.updated",targetType:"lease",targetId:String(updated._id),metadata:{changedFields:Object.keys(data),status:updated.status}});res.json({lease:view(updated)});}catch(e){next(e);}});
+leaseRouter.post("/organizations/:organizationId/leases",requireOrganizationRole("owner","admin","lease_manager"),async(req,res,next)=>{let session:mongoose.ClientSession|undefined;try{
+ const data=create.parse(req.body);
+ session=await mongoose.startSession();
+ let outcome:"created"|"invalid_relationship"="invalid_relationship",created:any=null;
+ await session.withTransaction(async()=>{
+  const property=await Property.findOne({_id:data.propertyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!);
+  const counterparty=await Counterparty.findOne({_id:data.counterpartyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!);
+  if(!property||!counterparty){outcome="invalid_relationship";return;}
+  [created]=await Lease.create([{...data,organizationId:req.membership!.organizationId,createdBy:req.auth!.userId,updatedBy:req.auth!.userId}],{session:session!});
+  await AuditEvent.create([{organizationId:req.membership!.organizationId,actorUserId:req.auth!.userId,action:"lease.created",targetType:"lease",targetId:String(created._id),metadata:{leaseReference:created.leaseReference,status:created.status}}],{session:session!});
+  outcome="created";
+ });
+ if(outcome==="invalid_relationship")return res.status(422).json({error:{code:"INVALID_RELATIONSHIP",message:"Property and counterparty must be active records in this organization"}});
+ res.status(201).json({lease:view(created)});
+ }catch(e){next(e);}finally{await session?.endSession();}});
+leaseRouter.patch("/organizations/:organizationId/leases/:leaseId",requireOrganizationRole("owner","admin","lease_manager"),async(req,res,next)=>{let session:mongoose.ClientSession|undefined;try{
+ if(!mongoose.isValidObjectId(req.params.leaseId))return res.status(400).json({error:{code:"INVALID_LEASE",message:"Invalid lease identifier"}});
+ const data=patch.parse(req.body);
+ session=await mongoose.startSession();
+ let outcome:"updated"|"not_found"|"invalid_term"|"concurrent_change"="not_found",updated:any=null;
+ await session.withTransaction(async()=>{
+  const current=await Lease.findOne({_id:req.params.leaseId,organizationId:req.membership!.organizationId}).session(session!);
+  if(!current){outcome="not_found";return;}
+  const start=data.startDate??current.startDate,end=data.endDate??current.endDate;
+  if(start>end){outcome="invalid_term";return;}
+  updated=await Lease.findOneAndUpdate(
+   optimisticTenantUpdateFilter(String(current._id),String(req.membership!.organizationId),current.updatedAt),
+   {$set:{...data,updatedBy:req.auth!.userId}},
+   {new:true,runValidators:true,session:session!}
+  );
+  if(!updated){outcome="concurrent_change";return;}
+  await AuditEvent.create([{organizationId:req.membership!.organizationId,actorUserId:req.auth!.userId,action:"lease.updated",targetType:"lease",targetId:String(updated._id),metadata:{changedFields:Object.keys(data),status:updated.status}}],{session:session!});
+  outcome="updated";
+ });
+ if(outcome==="not_found")return res.status(404).json({error:{code:"LEASE_NOT_FOUND",message:"Lease not found"}});
+ if(outcome==="invalid_term")return res.status(422).json({error:{code:"INVALID_TERM",message:"Lease start date must be before end date"}});
+ if(outcome==="concurrent_change")return res.status(409).json({error:{code:"LEASE_CHANGED_CONCURRENTLY",message:"The lease changed while this update was being processed. Reload it and retry."}});
+ res.json({lease:view(updated)});
+ }catch(e){next(e);}finally{await session?.endSession();}});
 export default leaseRouter;
