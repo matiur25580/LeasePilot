@@ -12,6 +12,7 @@
 - Server-side active membership resolution for every tenant route; role checks for writes and membership administration.
 - Tenant-scoped record filters, same-tenant property/counterparty validation for leases and same-tenant lease validation for reminders.
 - Tenant-scoped audit events for property, counterparty, lease and reminder writes.
+- Lease creation/update and their corresponding audit events commit in the same MongoDB transaction; update writes retain the tenant-scoped optimistic concurrency guard.
 - Lease evidence accepts metadata and opaque storage reference only, not file bytes or arbitrary local paths.
 - Bounded pagination and schema limits for embedded schedules, dates, obligations and evidence.
 
@@ -19,7 +20,7 @@
 
 - No MFA, SSO, email verification, password reset, rate limiting, account lockout, invitation delivery, managed secret rotation, refresh-token family replay detection or independent security review.
 - Logout revokes the refresh session; existing access JWTs remain usable until expiry because no per-request access-token revocation list is implemented.
-- Organization provisioning uses compensating cleanup rather than a multi-document transaction. Audit writes occur after primary writes and are not transactionally coupled.
+- Organization provisioning uses compensating cleanup rather than a multi-document transaction. Property, counterparty and reminder audit writes remain separate from their primary writes. Lease creation/update and their audit writes are transactionally coupled.
 - Audit events are append-oriented by application convention, not cryptographically immutable or tamper-proof.
 - No document upload/serving, external storage integration, notification delivery, scheduler, payment processing, rent accounting or legal interpretation is implemented.
 - Health endpoint confirms process response only; it does not prove MongoDB readiness.
@@ -31,4 +32,5 @@
 - Route organization IDs are selectors; authorization is based on persisted active membership for the authenticated account.
 - Writes are role-gated and related property/counterparty/lease references are checked against the resolved organization.
 - Do not store complete sensitive lease documents in the application unless an approved secure storage integration, access controls, retention policy and audit requirements have been reviewed.
+- Lease write transactions require MongoDB replica-set or sharded-cluster transaction support. CI initializes a single-node replica set for integration tests.
 - Use synthetic data only. A passing CI suite is not an independent penetration test or production security certification.
