@@ -14,10 +14,8 @@ leaseRouter.post("/organizations/:organizationId/leases",requireOrganizationRole
  session=await mongoose.startSession();
  let outcome:"created"|"invalid_relationship"="invalid_relationship",created:any=null;
  await session.withTransaction(async()=>{
-  const [property,counterparty]=await Promise.all([
-   Property.findOne({_id:data.propertyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!),
-   Counterparty.findOne({_id:data.counterpartyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!)
-  ]);
+  const property=await Property.findOne({_id:data.propertyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!);
+  const counterparty=await Counterparty.findOne({_id:data.counterpartyId,organizationId:req.membership!.organizationId,status:"active"}).select("_id").session(session!);
   if(!property||!counterparty){outcome="invalid_relationship";return;}
   [created]=await Lease.create([{...data,organizationId:req.membership!.organizationId,createdBy:req.auth!.userId,updatedBy:req.auth!.userId}],{session:session!});
   await AuditEvent.create([{organizationId:req.membership!.organizationId,actorUserId:req.auth!.userId,action:"lease.created",targetType:"lease",targetId:String(created._id),metadata:{leaseReference:created.leaseReference,status:created.status}}],{session:session!});
