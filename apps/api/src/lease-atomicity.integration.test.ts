@@ -125,8 +125,9 @@ integration("lease workflow and audit atomicity", () => {
 
   it("commits lease creation and its audit event together", async () => {
     const response = await apiRequest(`/api/v1/organizations/${organizationId}/leases`, "POST", leaseBody());
-    expect(response.status).toBe(201);
-    const body = await response.json() as { lease: { id: string } };
+    const body = await response.json() as { lease?: { id: string }; error?: { code: string; message: string } };
+    expect(response.status, JSON.stringify(body)).toBe(201);
+    if (!body.lease) throw new Error("Lease response was missing the created lease");
     expect(await Lease.countDocuments({ organizationId, _id: body.lease.id })).toBe(1);
     expect(await AuditEvent.countDocuments({ organizationId, action: "lease.created", targetId: body.lease.id })).toBe(1);
   });
