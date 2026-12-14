@@ -52,9 +52,9 @@ Types: individual, company, government, nonprofit, other. Counterparty status is
 |---|---|---|---|
 | GET | `/organizations/:organizationId/leases?page=1&limit=25&status=` | Active member | Tenant-scoped, end-date sorted page; limit capped at 100; status draft/active/expired/terminated |
 | POST | `/organizations/:organizationId/leases` | Owner/admin/lease_manager | Creates lease; required: `leaseReference,title,propertyId,counterpartyId,startDate,endDate,currency,baseRent,rentFrequency`; optional rentSchedule, criticalDates, obligations, evidence |
-| PATCH | `/organizations/:organizationId/leases/:leaseId` | Owner/admin/lease_manager | Partial title/status/term/base-rent/schedule/critical-date/obligation/evidence update; rejects invalid ID and start date after end date. Writes use an atomic tenant-scoped `updatedAt` compare-and-set; stale concurrent writes return 409 `LEASE_CHANGED_CONCURRENTLY`. |
+| PATCH | `/organizations/:organizationId/leases/:leaseId` | Owner/admin/lease_manager | Partial title/status/term/base-rent/schedule/critical-date/obligation/evidence update; rejects invalid ID and start date after end date. Writes use an atomic tenant-scoped `updatedAt` compare-and-set; stale concurrent writes return 409 `LEASE_CHANGED_CONCURRENTLY`. Lease creation/update and their audit events commit in one MongoDB transaction. |
 
-Lease references are uppercase alphanumeric/hyphen values unique within the organization. Property and counterparty references must resolve to active records in the same tenant. Currency is a three-letter code. Rent schedule is capped at 120 entries; critical dates, obligations and evidence arrays are each capped at 100 entries. Lease status: draft, active, expired, terminated. Obligation status: open, in_progress, fulfilled, waived. Critical-date kinds include commencement, expiry, renewal_option, break_option, rent_review, notice_deadline, inspection and other.
+Lease references are uppercase alphanumeric/hyphen values unique within the organization. Property and counterparty references must resolve to active records in the same tenant. Lease creation revalidates these relationships inside the transaction. Currency is a three-letter code. Rent schedule is capped at 120 entries; critical dates, obligations and evidence arrays are each capped at 100 entries. Lease status: draft, active, expired, terminated. Obligation status: open, in_progress, fulfilled, waived. Critical-date kinds include commencement, expiry, renewal_option, break_option, rent_review, notice_deadline, inspection and other.
 
 Evidence is metadata only: name, content type, size (maximum 50 MiB) and opaque controlled-storage reference. The API does not upload, store or serve file bytes and does not accept arbitrary local filesystem paths.
 
@@ -69,6 +69,6 @@ Evidence is metadata only: name, content type, size (maximum 50 MiB) and opaque 
 
 Reminder titles are 3–180 characters; descriptions max 1,000. dueAt must be an ISO datetime with timezone offset. Optional leaseId must identify a lease in the same organization. Reminder writes emit tenant-scoped audit events. Reminders are in-app records only; there is no scheduler or email/SMS/push delivery.
 
-## Product and assurance boundaries
+Lease transactions require MongoDB replica-set or sharded-cluster transaction support. CI runs the integration suite against a single-node replica set.\n\n## Product and assurance boundaries
 
 The current application provides lease/property/counterparty records, embedded rent schedules, critical dates, obligations, evidence metadata references and descriptive portfolio reporting. It does not provide rent accounting, payment processing, legal interpretation, document upload/storage, external notifications, calendar integrations, background scheduling or property-management integrations. Portfolio totals are descriptive and currencies are not combined. Use synthetic data only.
