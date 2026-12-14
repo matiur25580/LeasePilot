@@ -50,3 +50,4 @@ leaseRouter.patch("/organizations/:organizationId/leases/:leaseId",requireOrgani
  if(outcome==="concurrent_change")return res.status(409).json({error:{code:"LEASE_CHANGED_CONCURRENTLY",message:"The lease changed while this update was being processed. Reload it and retry."}});
  res.json({lease:view(updated)});
  }catch(e){next(e);}finally{await session?.endSession();}});
+export default leaseRouter;
